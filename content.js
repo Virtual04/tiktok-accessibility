@@ -75,7 +75,7 @@
         'N a következő videó, P az előző videó. L kedvelés. F hozzáadás a kedvencekhez. ' +
         'B a fókuszt a követés gombra teszi, ott Enterrel követheted vagy kikövetheted a szerzőt. ' +
         'S a videó linkjének másolása a vágólapra. ' +
-        'G gyorsítás, D lassítás, R normál lejátszási sebesség. ' +
+        'G gyorsítás, D lassítás, R normál lejátszási sebesség, R nyomva tartva ideiglenesen 2x sebességre gyorsít. ' +
         'Egyes a Neked hírfolyam, kettes a Követett, hármas az Élő adások. ' +
         'C a kommentek megnyitása vagy bezárása. I az aktuális videó részletes adatai. ' +
         'A az automatikus videóbemondás ki- és bekapcsolása. H ez a súgó. ' +
@@ -145,7 +145,7 @@
         'N next video, P previous video. L like. F add to favorites. ' +
         'B moves focus to the follow button, where Enter follows or unfollows the author. ' +
         'S copy the video link to the clipboard. ' +
-        'G speed up, D slow down, R normal playback speed. ' +
+        'G speed up, D slow down, R normal playback speed, hold R to temporarily speed up to 2x. ' +
         '1 For You feed, 2 Following feed, 3 LIVE. ' +
         'C open or close comments. I detailed info about the current video. ' +
         'A toggle automatic announcements. H this help. ' +
@@ -415,6 +415,35 @@
     applyAudio(getActiveVideo());
     saveSettings();
     announceRate();
+  }
+
+  // R nyomva tartása (mint a telefonos TikTokban): amíg tartjuk, 2x sebesség,
+  // elengedve visszaáll normál sebességre. Rövid megnyomás (a HOLD_MS-nél
+  // hamarabb elengedve) marad a meglévő "vissza normál sebességre" parancs.
+  const R_HOLD_MS = 250;
+  const R_HOLD_RATE = 2;
+  let rHoldTimer = null;
+  let rHolding = false;
+
+  function armRHold() {
+    rHoldTimer = setTimeout(() => {
+      rHoldTimer = null;
+      rHolding = true;
+      settings.rate = R_HOLD_RATE;
+      applyAudio(getActiveVideo());
+      announceRate();
+    }, R_HOLD_MS);
+  }
+
+  function releaseRHold() {
+    if (rHoldTimer) {
+      clearTimeout(rHoldTimer);
+      rHoldTimer = null;
+      resetRate(); // rövid megnyomás: a meglévő viselkedés
+    } else if (rHolding) {
+      rHolding = false;
+      resetRate(); // elengedés: vissza normál sebességre
+    }
   }
 
   function playPause() {
@@ -804,7 +833,6 @@
     's': copyCurrentLink,
     'g': () => changeRate(+0.25),
     'd': () => changeRate(-0.25),
-    'r': resetRate,
     'c': toggleComments,
     'i': () => announce(detailedInfo(getContainer(getActiveVideo()))),
     'a': toggleAutoAnnounce,
@@ -822,6 +850,13 @@
     const target = (e.composedPath && e.composedPath()[0]) || e.target;
     if (!withModifier && isTypingTarget(target)) return; // gépelés közben nem nyúlunk bele
 
+    if (e.key.toLowerCase() === 'r') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!e.repeat && rHoldTimer === null && !rHolding) armRHold();
+      return;
+    }
+
     // Magyar (és más) kiosztáson a Shift+szám írásjelet ad, ezért böngészőmódban
     // (Alt+Shift) a fizikai számbillentyűt az e.code alapján ismerjük fel.
     const digit = /^Digit(\d)$/.exec(e.code || '');
@@ -832,6 +867,15 @@
     e.stopPropagation();
     command();
   }, true);
+
+  window.addEventListener('keyup', (e) => {
+    if (e.key.toLowerCase() === 'r') releaseRHold();
+  }, true);
+
+  // Ha a lap elveszti a fókuszt R tartása közben (pl. tabváltás), ne ragadjon be 2x-en.
+  window.addEventListener('blur', () => {
+    if (rHoldTimer || rHolding) releaseRHold();
+  });
 
   // ---------------------------------------------------------------------
   // Címkézetlen ikongombok felcímkézése

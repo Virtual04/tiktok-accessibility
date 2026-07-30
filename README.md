@@ -32,7 +32,7 @@ Every command is a **single key** when NVDA is in **focus mode** (toggle: `NVDA+
 | `S` | Copy the video link to the clipboard |
 | `G` | Speed up playback (in steps of 0.25, up to 2×) |
 | `D` | Slow down playback (down to 0.25×) |
-| `R` | Back to normal playback speed |
+| `R` | Back to normal playback speed. Hold it down: 2× speed while held, back to normal on release |
 | `1` | Go to the For You feed |
 | `2` | Go to the Following feed |
 | `3` | Go to LIVE |

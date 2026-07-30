@@ -32,7 +32,7 @@ Minden parancs **egyetlen billentyű**, ha az NVDA **fókusz módban** van (vál
 | `S` | A videó linkjének másolása a vágólapra |
 | `G` | Gyorsítás (0,25-ös lépésekben, legfeljebb 2×) |
 | `D` | Lassítás (legfeljebb 0,25×-ig) |
-| `R` | Vissza normál lejátszási sebességre |
+| `R` | Vissza normál lejátszási sebességre. Nyomva tartva: amíg tartod, 2×-es sebesség, elengedve vissza normálra |
 | `1` | Ugrás a Neked hírfolyamra |
 | `2` | Ugrás a Követett hírfolyamra |
 | `3` | Ugrás az Élő adásokra |
