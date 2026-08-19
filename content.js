@@ -48,6 +48,7 @@
       favToggled: 'Megnyomtad a kedvencek gombot',
       followBtnMissing: 'Nem találom a követés gombot',
       followPressEnter: 'A követés gombra álltam. Nyomd meg az Entert {name} bekövetéséhez.',
+      gridNextPressEnter: 'A következő találatra álltam. Nyomd meg az Entert a megnyitásához.',
       followConfirmed: 'Bekövetted: {name}',
       feedForYou: 'Neked hírfolyam',
       feedFollowing: 'Követett hírfolyam',
@@ -118,6 +119,7 @@
       favToggled: 'You pressed the favorites button',
       followBtnMissing: 'Could not find the follow button',
       followPressEnter: 'Focus is on the follow button. Press Enter to follow {name}.',
+      gridNextPressEnter: 'Focus is on the next result. Press Enter to open it.',
       followConfirmed: 'You are now following {name}',
       feedForYou: 'For You feed',
       feedFollowing: 'Following feed',
@@ -462,19 +464,44 @@
   // ---------------------------------------------------------------------
   // Navigáció a videók között
   // ---------------------------------------------------------------------
-  function getFeedContainers() {
+  function isGridItem(el) {
+    return !!(el && el.id && el.id.startsWith('grid-item-container-'));
+  }
+
+  function getFeedContainers(current) {
     let items = [...document.querySelectorAll('[data-e2e="recommend-list-item-container"]')];
     if (items.length < 2) items = [...document.querySelectorAll('article')];
+    // Rácsos elrendezésű oldalak (keresési találatok, hashtag/tag, profil):
+    // itt nincs sem article, sem recommend-list-item-container, a videók
+    // "grid-item-container-N" azonosítójú dobozokban vannak. Egy oldalon
+    // több, egymástól független rács is lehet (pl. kiemelt találatok és
+    // videók külön blokkban, mindkettő 0-tól számozva) - ezért csak a
+    // jelenlegi videó KÖZVETLEN TESTVÉREI között keresünk, nem az egész
+    // dokumentumban, hogy ne keveredjünk másik rács elemeivel.
+    if (items.length < 2 && current && current.parentElement) {
+      items = [...current.parentElement.children].filter(isGridItem);
+    }
     return items;
   }
 
   function nextVideo(direction) {
     const current = getContainer(getActiveVideo());
-    const items = getFeedContainers();
+    const items = getFeedContainers(current);
     const idx = items.indexOf(current);
     const target = idx >= 0 ? items[idx + direction] : null;
 
     if (target) {
+      if (isGridItem(target)) {
+        // Rácsos oldalakon (keresés, hashtag, profil) a TikTok semmilyen
+        // szkriptelt eseményre (fókusz, kattintás, Tab, hover, nyílbillentyű)
+        // nem indítja el a következő találat videóját - csak valódi
+        // felhasználói gesztusra. Ezért csak a fókuszt tesszük rá, és a
+        // felhasználónak kell Entert nyomnia, ugyanúgy, mint a Követésnél (B).
+        const opener = target.querySelector('[role="button"]') || target;
+        opener.focus();
+        announce(STR.gridNextPressEnter, true);
+        return;
+      }
       target.scrollIntoView({ behavior: 'auto', block: 'center' });
     } else {
       // Tartalék: a TikTok saját nyílbillentyű-kezelését hívjuk meg
