@@ -11,6 +11,7 @@ A browser extension that makes tiktok.com usable with screen readers (optimized 
 - **Automatic announcements** – when you scroll, NVDA reads the new video's author and description.
 - **Interactions** – like, open/close comments from the keyboard.
 - **Labeling** – unlabeled icon buttons (like, comment, share…) get proper `aria-label`s.
+- **LIVE streams** – open a live stream with one key on its own page, where the chat is available (the feed only plays a preview, without chat).
 - **Playback speed** – speed up / slow down from the keyboard; the setting carries over to every video.
 - Settings (volume, mute, speed, auto-announce) persist across browser restarts.
 
@@ -36,6 +37,7 @@ Every command is a **single key** when NVDA is in **focus mode** (toggle: `NVDA+
 | `1` | Go to the For You feed |
 | `2` | Go to the Following feed |
 | `3` | Go to LIVE |
+| `O` | Open the current live stream on its own page (where the chat and the message box are) |
 | `C` | Open / close comments (while open, reading stays inside the panel, like in a dialog) |
 | `I` | Detailed info about the current video (author, description, music, counts, state) |
 | `A` | Toggle automatic video announcements |

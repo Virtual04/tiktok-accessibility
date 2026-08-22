@@ -55,6 +55,10 @@
       feedLive: 'Élő adások',
       switchingFeed: 'Váltás: {feed}',
       alreadyOnFeed: 'Már itt vagy: {feed}',
+      liveOpening: 'Megnyitom az élő adást: {name}',
+      liveNotFound: 'Itt nem találok élő adást. Állj rá egy élő adásra az N vagy P billentyűvel, vagy nyisd meg az Élő adásokat a hármassal.',
+      liveAlready: 'Már az élő adás oldalán vagy, a chat is itt van.',
+      liveRoomEntered: 'Élő adás: {name}. Ezen az oldalon van a chat és az üzenetküldő mező is.',
       nameFallback: 'ismeretlen felhasználó',
       linkCopied: 'A videó linkjét a vágólapra másoltam, beillesztheted bárhová',
       linkCopyFailed: 'Nem sikerült a vágólapra másolni a linket',
@@ -78,6 +82,7 @@
         'S a videó linkjének másolása a vágólapra. ' +
         'G gyorsítás, D lassítás, R normál lejátszási sebesség, R nyomva tartva ideiglenesen 2x sebességre gyorsít. ' +
         'Egyes a Neked hírfolyam, kettes a Követett, hármas az Élő adások. ' +
+        'O az élő adás megnyitása a saját oldalán, ahol a chat is elérhető. ' +
         'C a kommentek megnyitása vagy bezárása. I az aktuális videó részletes adatai. ' +
         'A az automatikus videóbemondás ki- és bekapcsolása. H ez a súgó. ' +
         'Böngészőmódban ugyanezek az Alt plusz Shift lenyomásával használhatók.',
@@ -126,6 +131,10 @@
       feedLive: 'LIVE feed',
       switchingFeed: 'Switching to {feed}',
       alreadyOnFeed: 'You are already on {feed}',
+      liveOpening: 'Opening the live stream of {name}',
+      liveNotFound: 'No live stream here. Move onto a live stream with N or P first, or open the LIVE feed with 3.',
+      liveAlready: 'You are already on the live page, the chat is here too.',
+      liveRoomEntered: 'Live stream: {name}. The chat and the message box are on this page.',
       nameFallback: 'this user',
       linkCopied: 'Video link copied to the clipboard, you can paste it anywhere',
       linkCopyFailed: 'Could not copy the link to the clipboard',
@@ -149,6 +158,7 @@
         'S copy the video link to the clipboard. ' +
         'G speed up, D slow down, R normal playback speed, hold R to temporarily speed up to 2x. ' +
         '1 For You feed, 2 Following feed, 3 LIVE. ' +
+        'O open the current live stream on its own page, where the chat is available. ' +
         'C open or close comments. I detailed info about the current video. ' +
         'A toggle automatic announcements. H this help. ' +
         'In browse mode use the same keys with Alt plus Shift.',
@@ -836,6 +846,123 @@
   }
 
   // ---------------------------------------------------------------------
+  // Élő adás megnyitása (O). A hírfolyamban egy élő adásra állva a TikTok csak
+  // egy néma előnézetet mutat: nincs chat, és a „kattints a megtekintéshez”
+  // felirat is csak egérrel használható. Ezért az adás saját oldalára
+  // (/@felhasznalo/live) navigálunk, ahol a chat és az üzenetküldő mező is ott van.
+  // ---------------------------------------------------------------------
+  const LIVE_ROOM_PATH = /^\/@[^/]+\/live\/?$/;
+
+  function isLiveRoom() {
+    return LIVE_ROOM_PATH.test(location.pathname);
+  }
+
+  // Csak a valódi élő szoba címét fogadjuk el (/@valaki/live), a hírfolyam
+  // "/live" linkjét nem – az csak az Élő adások listája.
+  function liveRoomHref(el) {
+    const href = (el && el.getAttribute('href')) || '';
+    if (!href) return '';
+    let url;
+    try { url = new URL(href, location.origin); } catch (e) { return ''; }
+    return LIVE_ROOM_PATH.test(url.pathname) ? url.origin + url.pathname : '';
+  }
+
+  // A <video> közvetlen konténere gyakran egy szűk doboz, a kártya linkje
+  // feljebb van – ezért néhány szinttel feljebb is megnézzük.
+  function liveLinkNear(el) {
+    let node = el;
+    for (let i = 0; node && i < 5; i++) {
+      const url = liveLinkIn(node);
+      if (url) return url;
+      node = node.parentElement;
+    }
+    return '';
+  }
+
+  function liveLinkIn(scope) {
+    if (!scope || scope === document) return '';
+    for (const a of scope.querySelectorAll('a[href*="/live"]')) {
+      const url = liveRoomHref(a);
+      if (url) return url;
+    }
+    return '';
+  }
+
+  // Élő adáson állunk-e? A TikTok "live" jelölésű elemeket és LIVE/ÉLŐ feliratú
+  // jelvényt tesz az adás kártyájára. Ezt azért ellenőrizzük, hogy egy sima
+  // videónál ne vigyünk a szerző nem létező /live oldalára.
+  function looksLive(scope) {
+    if (!scope || scope === document) return false;
+    if (scope.querySelector('[data-e2e*="live"], [class*="LiveBadge"], [class*="live-badge"]')) return true;
+    for (const el of scope.querySelectorAll('span, div, p')) {
+      const t = el.textContent.trim();
+      if (t.length <= 5 && /^(live|élő)$/i.test(t)) return true;
+    }
+    return false;
+  }
+
+  // Ha a kártyából nem jön ki link (az élő előnézetben nincs mindig <video>,
+  // így konténer sem), a képernyőn látható élő linkek közül a legnagyobb
+  // felületűt választjuk: az a hírfolyam kártyája, nem az oldalsáv kis sora.
+  function biggestVisibleLiveLink() {
+    let best = '';
+    let bestArea = 0;
+    for (const a of document.querySelectorAll('a[href*="/live"]')) {
+      const url = liveRoomHref(a);
+      if (!url) continue;
+      const r = a.getBoundingClientRect();
+      const w = Math.min(r.right, window.innerWidth) - Math.max(r.left, 0);
+      const h = Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0);
+      if (w <= 0 || h <= 0) continue;
+      const area = w * h;
+      if (area > bestArea) { bestArea = area; best = url; }
+    }
+    return best;
+  }
+
+  function focusedCard() {
+    const el = document.activeElement;
+    if (!el || !el.closest) return null;
+    return el.closest(
+      '[data-e2e="recommend-list-item-container"], article, div[id^="grid-item-container-"]'
+    );
+  }
+
+  function openLive() {
+    if (isLiveRoom()) { announce(STR.liveAlready, true); return; }
+
+    const container = getContainer(getActiveVideo());
+    const card = focusedCard();
+    let url = liveLinkNear(container) || liveLinkNear(card);
+    let name = '';
+
+    // Link helyett a szerző nevéből is összerakható a cím – de csak akkor,
+    // ha tényleg élő adáson állunk.
+    if (!url) {
+      const scope = looksLive(container) ? container : (looksLive(card) ? card : null);
+      if (scope) {
+        const author = getAuthor(scope).replace(/^@/, '').trim();
+        if (author) { url = location.origin + '/@' + author + '/live'; name = author; }
+      }
+    }
+    // Az Élő adások hírfolyamán (/live) minden látható élő link élő szobára
+    // mutat, ott nem kell külön bizonyíték.
+    const onLiveFeed = location.pathname.indexOf('/live') === 0;
+    if (!url && (onLiveFeed || !container || looksLive(container) || looksLive(card))) {
+      url = biggestVisibleLiveLink();
+    }
+    if (!url) { announce(STR.liveNotFound, true); return; }
+
+    if (!name) {
+      const m = url.match(/@([^/]+)/);
+      name = (m && m[1]) || getAuthor(container || document) || STR.nameFallback;
+    }
+    announce(fmt(STR.liveOpening, { name }), true);
+    // Kis késleltetés, hogy a bemondás elinduljon, mielőtt az oldal elnavigál
+    setTimeout(() => { location.href = url; }, 400);
+  }
+
+  // ---------------------------------------------------------------------
   // Billentyűkezelés
   // ---------------------------------------------------------------------
   function isTypingTarget(el) {
@@ -858,6 +985,7 @@
     'f': favoriteCurrent,
     'b': followCurrent,
     's': copyCurrentLink,
+    'o': openLive,
     'g': () => changeRate(+0.25),
     'd': () => changeRate(-0.25),
     'c': toggleComments,
@@ -956,6 +1084,12 @@
   // ---------------------------------------------------------------------
   loadSettings().then(() => {
     setTimeout(() => {
+      if (isLiveRoom()) {
+        const m = location.pathname.match(/@([^/]+)/);
+        const name = (m && m[1]) || getAuthor(document) || STR.nameFallback;
+        announce(fmt(STR.liveRoomEntered, { name }) + ' ' + STR.active);
+        return;
+      }
       const feed = currentFeedName();
       announce(feed ? feed + '. ' + STR.active : STR.active);
     }, 1500);
