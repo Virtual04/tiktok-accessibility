@@ -11,7 +11,7 @@ Böngészőbővítmény, amely a tiktok.com webhelyet teszi használhatóvá ké
 - **Automatikus bejelentés** – görgetéskor az NVDA felolvassa az új videó szerzőjét és leírását.
 - **Interakciók** – kedvelés, kommentek megnyitása/bezárása billentyűvel.
 - **Címkézés** – a címkézetlen ikongombok (kedvelés, komment, megosztás…) `aria-label`-t kapnak.
-- **Élő adások** – az élő adás megnyitása egy billentyűvel a saját oldalán, ahol a chat is elérhető (a hírfolyamban csak egy előnézet megy, chat nélkül).
+- **Élő adások** – az élő adás megnyitása egy billentyűvel a saját oldalán, ahol a chat is elérhető (a hírfolyamban csak egy előnézet megy, chat nélkül). Az élő adás oldalán az `L` (kedvelés), a `B` (követés) és az `S` (linkmásolás) is működik, az Élő adások listáján pedig az `I` felolvassa a látható adás nevét és nézőszámát.
 - **Lejátszási sebesség** – gyorsítás/lassítás billentyűvel, a beállítás minden videóra érvényes marad.
 - A beállítások (hangerő, némítás, sebesség, automatikus bejelentés) megmaradnak a böngésző újraindítása után is.
 

@@ -83,6 +83,8 @@
         'G gyorsítás, D lassítás, R normál lejátszási sebesség, R nyomva tartva ideiglenesen 2x sebességre gyorsít. ' +
         'Egyes a Neked hírfolyam, kettes a Követett, hármas az Élő adások. ' +
         'O az élő adás megnyitása a saját oldalán, ahol a chat is elérhető. ' +
+        'Az élő adás oldalán is működik az L kedvelés, a B követés és az S linkmásolás. ' +
+        'Az Élő adások listáján az I a látható adás nevét és nézőszámát mondja. ' +
         'C a kommentek megnyitása vagy bezárása. I az aktuális videó részletes adatai. ' +
         'A az automatikus videóbemondás ki- és bekapcsolása. H ez a súgó. ' +
         'Böngészőmódban ugyanezek az Alt plusz Shift lenyomásával használhatók.',
@@ -160,6 +162,8 @@
         'G speed up, D slow down, R normal playback speed, hold R to temporarily speed up to 2x. ' +
         '1 For You feed, 2 Following feed, 3 LIVE. ' +
         'O open the current live stream on its own page, where the chat is available. ' +
+        'On a live stream page L like, B follow and S copy link also work. ' +
+        'On the LIVE list, I reads the visible stream\'s name and viewer count. ' +
         'C open or close comments. I detailed info about the current video. ' +
         'A toggle automatic announcements. H this help. ' +
         'In browse mode use the same keys with Alt plus Shift.',
@@ -301,9 +305,11 @@
   // A videó saját oldalán (vagy a hírfolyamra rárakódó lejátszónézetben) a
   // leírás/szerző a videó konténerén KÍVÜL van, ilyenkor szabad az egész
   // dokumentumban keresni. A hírfolyamban viszont tilos: ott a tartalék
-  // keresés egy MÁSIK videó adatait találná meg.
+  // keresés egy MÁSIK videó adatait találná meg. Az élő adás saját oldalán
+  // (/@valaki/live) is szabad: ott egyetlen adás van, és a szerző neve a
+  // fejlécben, a lejátszó konténerén kívül található.
   function docFallback(selector) {
-    if (location.pathname.includes('/video/') || location.pathname.includes('/photo/')) {
+    if (location.pathname.includes('/video/') || location.pathname.includes('/photo/') || isLiveRoom()) {
       return textOf(document, selector);
     }
     return '';
