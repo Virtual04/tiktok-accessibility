@@ -657,6 +657,10 @@
     if (location.pathname.includes('/video/') || location.pathname.includes('/photo/')) {
       return location.href.split('?')[0];
     }
+    // Élő adás saját oldalán (/@valaki/live) szintén maga a cím a link
+    if (isLiveRoom()) {
+      return location.origin + location.pathname.replace(/\/$/, '');
+    }
     const scope = container || document;
     // A hírfolyam-elemben lévő közvetlen videólink
     const direct = scope.querySelector('a[href*="/video/"], a[href*="/photo/"]');
