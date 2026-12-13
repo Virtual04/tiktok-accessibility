@@ -276,16 +276,16 @@
 
   // A TikTok data-e2e attribútumai – ha a felület változik, itt kell bővíteni.
   const SEL = {
-    author: '[data-e2e="video-author-uniqueid"], [data-e2e="browse-username"], [data-e2e="browser-nickname"]',
+    author: '[data-e2e="video-author-uniqueid"], [data-e2e="browse-username"], [data-e2e="browser-nickname"], [data-e2e="room-header-anchor-name"]',
     desc: '[data-e2e="video-desc"], [data-e2e="browse-video-desc"], [data-e2e="new-desc-span"]',
     music: '[data-e2e="video-music"], [data-e2e="browse-music"]',
-    likeBtn: '[data-e2e="like-icon"], [data-e2e="browse-like-icon"]',
+    likeBtn: '[data-e2e="like-icon"], [data-e2e="browse-like-icon"], [data-e2e="room-chat-like-btn"]',
     likeCount: '[data-e2e="like-count"], [data-e2e="browse-like-count"]',
     commentBtn: '[data-e2e="comment-icon"], [data-e2e="browse-comment-icon"]',
     commentCount: '[data-e2e="comment-count"], [data-e2e="browse-comment-count"]',
     shareBtn: '[data-e2e="share-icon"], [data-e2e="browse-share-icon"]',
     favBtn: '[data-e2e="favorite-icon"], [data-e2e="undefined-icon"]',
-    followBtn: '[data-e2e="follow-button"], [data-e2e="feed-follow"], [data-e2e="browse-follow"]',
+    followBtn: '[data-e2e="follow-button"], [data-e2e="feed-follow"], [data-e2e="browse-follow"], [data-e2e="room-header-follow-btn"]',
     commentPanel: '[data-e2e="comment-list"], [class*="DivCommentListContainer"], [class*="DivCommentContainer"]',
     commentInput: '[data-e2e="comment-input"], [class*="DivCommentInputContainer"], [class*="CommentInput"]',
     closeBtn: '[data-e2e="comment-close"], [data-e2e="browse-close"], [class*="CloseIcon"], button[aria-label*="close" i], button[aria-label*="bezár" i]',
@@ -614,6 +614,25 @@
     // elfogadja. Utána figyeljük, tényleg megtörtént-e (a gomb eltűnik vagy az
     // ikonja marad átváltva), és megerősítjük.
     try { btn.focus(); } catch (e) { /* fókusz nélkül is elhangzik az útmutatás */ }
+
+    // Élő adás oldalán (fejléc követés gombja) a kattintás elfogadott, mint a
+    // kedvelésnél: előbb rákattintunk, és csak ha nem változott semmi, kérjük
+    // az Entert.
+    if (btn.matches('[data-e2e="room-header-follow-btn"]')) {
+      const before = btn.textContent.trim();
+      btn.click();
+      setTimeout(() => {
+        const now = requery();
+        if (!now || now.textContent.trim() !== before) {
+          announce(fmt(STR.followConfirmed, { name }), true);
+        } else {
+          try { now.focus(); } catch (e) { /* nincs teendő */ }
+          announce(fmt(STR.followPressEnter, { name }), true);
+        }
+      }, 1200);
+      return;
+    }
+
     announce(fmt(STR.followPressEnter, { name }), true);
 
     let waited = 0;
