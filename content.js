@@ -617,24 +617,6 @@
     // ikonja marad átváltva), és megerősítjük.
     try { btn.focus(); } catch (e) { /* fókusz nélkül is elhangzik az útmutatás */ }
 
-    // Élő adás oldalán (fejléc követés gombja) a kattintás elfogadott, mint a
-    // kedvelésnél: előbb rákattintunk, és csak ha nem változott semmi, kérjük
-    // az Entert.
-    if (btn.matches('[data-e2e="room-header-follow-btn"]')) {
-      const before = btn.textContent.trim();
-      btn.click();
-      setTimeout(() => {
-        const now = requery();
-        if (!now || now.textContent.trim() !== before) {
-          announce(fmt(STR.followConfirmed, { name }), true);
-        } else {
-          try { now.focus(); } catch (e) { /* nincs teendő */ }
-          announce(fmt(STR.followPressEnter, { name }), true);
-        }
-      }, 1200);
-      return;
-    }
-
     announce(fmt(STR.followPressEnter, { name }), true);
 
     let waited = 0;
