@@ -87,6 +87,7 @@
         'A az automatikus videóbemondás ki- és bekapcsolása. H ez a súgó. ' +
         'Böngészőmódban ugyanezek az Alt plusz Shift lenyomásával használhatók.',
       authorPrefix: 'Szerző: ',
+      liveCardPrefix: 'Élő adás. ',
       authorUnknown: 'A szerzőt nem sikerült felismerni',
       descPrefix: 'Leírás: ',
       musicPrefix: 'Zene: ',
@@ -163,6 +164,7 @@
         'A toggle automatic announcements. H this help. ' +
         'In browse mode use the same keys with Alt plus Shift.',
       authorPrefix: 'Author: ',
+      liveCardPrefix: 'Live stream. ',
       authorUnknown: 'Could not identify the author',
       descPrefix: 'Description: ',
       musicPrefix: 'Music: ',
@@ -951,6 +953,50 @@
     );
   }
 
+  // Az Élő adások listáján (/live) minden adás egy "discover-list-live-card"
+  // kártya. Az I billentyűhöz ezt olvassuk fel: az éppen látható (vagy a
+  // fókuszban lévő) kártya neve, felhasználóneve és nézőszáma.
+  const LIVE_CARD_SEL = '[data-e2e="discover-list-live-card"], [data-e2e="discover_category-list-live-card"]';
+
+  function currentLiveCard() {
+    const focus = document.activeElement && document.activeElement.closest
+      ? document.activeElement.closest(LIVE_CARD_SEL) : null;
+    if (focus) return focus;
+    const video = getActiveVideo();
+    const byVideo = video && video.closest(LIVE_CARD_SEL);
+    if (byVideo) return byVideo;
+    let best = null;
+    let bestVisible = 0;
+    for (const c of document.querySelectorAll(LIVE_CARD_SEL)) {
+      const r = c.getBoundingClientRect();
+      const visible = Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0);
+      if (visible > bestVisible) { bestVisible = visible; best = c; }
+    }
+    return best;
+  }
+
+  function liveCardInfo() {
+    if (isLiveRoom() || !/^\/live(\/|$)/.test(location.pathname)) return '';
+    const card = currentLiveCard();
+    if (!card) return '';
+    const lines = card.innerText.split('\n').map((s) => s.trim()).filter(Boolean);
+    const viewersIdx = lines.findIndex((s) => /(néző|nézők|viewers?|watching)\s*$/i.test(s));
+    const viewers = viewersIdx >= 0 ? lines[viewersIdx] : '';
+    const name = viewersIdx > 0 ? lines[viewersIdx - 1] : '';
+    // Az avatar betűje, az ÉLŐ jelvény és a kártya általános felirata nem információ.
+    const extra = lines.filter((s, i) => i !== viewersIdx && i !== viewersIdx - 1 &&
+      s.length > 1 && !/^(élő|live)$/i.test(s) &&
+      !/koppints|tap to|nézd meg most|watch now/i.test(s));
+    const url = liveLinkIn(card);
+    const user = (url.match(/@([^/]+)/) || [])[1] || '';
+    const parts = [];
+    if (name) parts.push(STR.authorPrefix + name);
+    if (user && user !== name) parts.push('@' + user);
+    parts.push(...extra);
+    if (viewers) parts.push(viewers);
+    return parts.length ? STR.liveCardPrefix + parts.join('. ') : '';
+  }
+
   function openLive() {
     if (isLiveRoom()) { announce(STR.liveAlready, true); return; }
 
@@ -1012,7 +1058,7 @@
     'g': () => changeRate(+0.25),
     'd': () => changeRate(-0.25),
     'c': toggleComments,
-    'i': () => announce(detailedInfo(getContainer(getActiveVideo()))),
+    'i': () => announce(liveCardInfo() || detailedInfo(getContainer(getActiveVideo()))),
     'a': toggleAutoAnnounce,
     'h': help,
     '1': () => gotoFeed(FEEDS[0]),
