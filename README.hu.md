@@ -22,12 +22,12 @@ Minden parancs **egyetlen billentyű**, ha az NVDA **fókusz módban** van (vál
 | Billentyű | Funkció |
 |---|---|
 | `M` | Némítás be/ki |
-| `,` (vessző) | Halkítás 10%-kal |
-| `.` (pont) | Hangosítás 10%-kal (némításból is felold) |
+| `,` (vessző) | Halkítás 10%-kal (10% alatt 2%-os lépésekben) |
+| `.` (pont) | Hangosítás 10%-kal (10% alatt 2%-os lépésekben; némításból is felold) |
 | `K` | Lejátszás / szünet |
 | `N` | Következő videó |
 | `P` | Előző videó |
-| `L` | Kedvelés / kedvelés visszavonása |
+| `L` | Kedvelés / kedvelés visszavonása. Élő adás oldalán többször is megnyomható, minden megnyomás egy kedvelés |
 | `F` | Hozzáadás a kedvencekhez / eltávolítás onnan |
 | `B` | A fókuszt a követés gombra teszi; ott `Enter`rel követheted / kikövetheted a szerzőt |
 | `S` | A videó linkjének másolása a vágólapra |
@@ -41,6 +41,7 @@ Minden parancs **egyetlen billentyű**, ha az NVDA **fókusz módban** van (vál
 | `C` | Kommentek megnyitása / bezárása (nyitott panel alatt az olvasás a panelen belül marad, mint egy párbeszédablakban) |
 | `I` | Aktuális videó részletes adatai (szerző, leírás, zene, számlálók, állapot) |
 | `A` | Automatikus videóbejelentés ki/be |
+| `T` | Feliratok automatikus felolvasása ki/be (bekapcsolja a TikTok feliratozását, ha a videóhoz van felirat) |
 | `H` | Súgó (billentyűlista felolvasása) |
 
 > **Figyelem:** ha a Windowsban több billentyűzetkiosztás van telepítve, az `Alt+Shift` alapból a kiosztások közt vált. Ilyenkor vagy használd a fókusz módot az egybetűs parancsokkal, vagy kapcsold ki a kiosztásváltó gyorsbillentyűt (Beállítások → Idő és nyelv → Gépelés → Speciális billentyűzetbeállítások → Beviteli nyelvi gyorsbillentyűk).

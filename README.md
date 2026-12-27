@@ -22,12 +22,12 @@ Every command is a **single key** when NVDA is in **focus mode** (toggle: `NVDA+
 | Key | Function |
 |---|---|
 | `M` | Mute / unmute |
-| `,` (comma) | Volume down 10% |
-| `.` (period) | Volume up 10% (also unmutes) |
+| `,` (comma) | Volume down 10% (2% steps below 10%) |
+| `.` (period) | Volume up 10% (2% steps below 10%; also unmutes) |
 | `K` | Play / pause |
 | `N` | Next video |
 | `P` | Previous video |
-| `L` | Like / remove like |
+| `L` | Like / remove like. On a live stream page press it repeatedly, each press is one like |
 | `F` | Add to / remove from favorites |
 | `B` | Move focus to the follow button; press `Enter` there to follow / unfollow the author |
 | `S` | Copy the video link to the clipboard |
@@ -41,6 +41,7 @@ Every command is a **single key** when NVDA is in **focus mode** (toggle: `NVDA+
 | `C` | Open / close comments (while open, reading stays inside the panel, like in a dialog) |
 | `I` | Detailed info about the current video (author, description, music, counts, state) |
 | `A` | Toggle automatic video announcements |
+| `T` | Toggle automatic subtitle reading (turns on TikTok's captions when the video has them) |
 | `H` | Help (reads the key list) |
 
 > **Note:** if you have multiple keyboard layouts installed in Windows, `Alt+Shift` switches layouts by default. In that case either use focus mode with the single-key commands, or disable the layout-switching hotkey (Settings → Time & Language → Typing → Advanced keyboard settings → Input language hot keys).
