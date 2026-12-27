@@ -302,6 +302,7 @@
     likeBtn: '[data-e2e="like-icon"], [data-e2e="browse-like-icon"], [data-e2e="room-chat-like-btn"]',
     liveLikeBtn: '[data-e2e="room-chat-like-btn"]',
     likeCount: '[data-e2e="like-count"], [data-e2e="browse-like-count"], [data-e2e="live-like-count"]',
+    roomLikeCount: '[data-e2e="room-header-like-count"]',
     liveFrame: '[data-e2e="anchoring-live-frame"]',
     commentBtn: '[data-e2e="comment-icon"], [data-e2e="browse-comment-icon"]',
     commentCount: '[data-e2e="comment-count"], [data-e2e="browse-comment-count"]',
@@ -384,11 +385,12 @@
     // Nulla kommentnél és élő adásnál szám helyett csak a gomb felirata van ott
     const comments = textOf(scope, SEL.commentCount);
     return {
-      live: !!frame,
+      live: !!frame || isLiveRoom(),
       author: getAuthor(frame || scope),
       desc: frame ? liveFrameTitle(frame) : textOf(scope, SEL.desc) || docFallback(SEL.desc),
       music: textOf(scope, SEL.music),
-      likes: textOf(scope, SEL.likeCount),
+      // Az adás saját oldalán a fejlécben, a lejátszón kívül van a szám
+      likes: isLiveRoom() ? textOf(document, SEL.roomLikeCount) : textOf(scope, SEL.likeCount),
       comments: /\d/.test(comments) ? comments : '',
     };
   }
