@@ -42,11 +42,15 @@
       liked: 'Kedvelted a videót',
       unliked: 'Levetted a kedvelést a videóról',
       likeToggled: 'Megnyomtad a kedvelés gombot',
+      liveLikes: 'Kedvelés gomb megnyomva: {count} alkalommal',
       favBtnMissing: 'Nem találom a kedvencek gombot',
       favAdded: 'Hozzáadtad a videót a kedvenceidhez',
       favRemoved: 'Eltávolítottad a videót a kedvenceid közül',
       favToggled: 'Megnyomtad a kedvencek gombot',
+      favAddFailed: 'A TikTok nem fogadta el, a videó nincs a kedvenceid között. Próbáld újra kicsit később.',
+      favRemoveFailed: 'A TikTok nem fogadta el, a videó még a kedvenceid között van. Próbáld újra kicsit később.',
       followBtnMissing: 'Nem találom a követés gombot',
+      liveNoFollowBtn: 'Itt nincs követés gomb. Valószínűleg már követed: {name}',
       followPressEnter: 'A követés gombra álltam. Nyomd meg az Entert {name} bekövetéséhez.',
       gridNextPressEnter: 'A következő találatra álltam. Nyomd meg az Entert a megnyitásához.',
       followConfirmed: 'Bekövetted: {name}',
@@ -70,6 +74,9 @@
       commentsCloseFailed: 'Nem sikerült bezárni a kommentpanelt',
       autoOn: 'Mostantól automatikusan bemondom az új videókat',
       autoOff: 'Kikapcsoltad az automatikus videóbemondást',
+      captionsOn: 'Mostantól felolvasom a feliratokat',
+      captionsOnNone: 'Mostantól felolvasom a feliratokat, de ehhez a videóhoz nem találok feliratot',
+      captionsOff: 'Kikapcsoltad a feliratok felolvasását',
       speed: 'Lejátszási sebesség: {rate}',
       speedNormal: 'Normál sebesség',
       speedMax: 'Ez a leggyorsabb, {rate}',
@@ -83,10 +90,11 @@
         'G gyorsítás, D lassítás, R normál lejátszási sebesség, R nyomva tartva ideiglenesen 2x sebességre gyorsít. ' +
         'Egyes a Neked hírfolyam, kettes a Követett, hármas az Élő adások. ' +
         'O az élő adás megnyitása a saját oldalán, ahol a chat is elérhető. ' +
-        'Az élő adás oldalán is működik az L kedvelés, a B követés és az S linkmásolás. ' +
+        'Az élő adás oldalán is működik az L kedvelés, a B követés és az S linkmásolás. Ott az L többször is megnyomható egymás után, minden megnyomás egy kedvelés. ' +
         'Az Élő adások listáján az I a látható adás nevét és nézőszámát mondja. ' +
         'C a kommentek megnyitása vagy bezárása. I az aktuális videó részletes adatai. ' +
-        'A az automatikus videóbemondás ki- és bekapcsolása. H ez a súgó. ' +
+        'A az automatikus videóbemondás ki- és bekapcsolása. ' +
+        'T a feliratok automatikus felolvasásának ki- és bekapcsolása. H ez a súgó. ' +
         'Böngészőmódban ugyanezek az Alt plusz Shift lenyomásával használhatók.',
       authorPrefix: 'Szerző: ',
       liveCardPrefix: 'Élő adás. ',
@@ -121,11 +129,15 @@
       liked: 'You liked this video',
       unliked: 'You removed your like from this video',
       likeToggled: 'You pressed the like button',
+      liveLikes: 'Like button presses: {count}',
       favBtnMissing: 'Could not find the favorites button',
       favAdded: 'You added this video to your favorites',
       favRemoved: 'You removed this video from your favorites',
       favToggled: 'You pressed the favorites button',
+      favAddFailed: 'TikTok did not accept it, the video is not in your favorites. Try again a little later.',
+      favRemoveFailed: 'TikTok did not accept it, the video is still in your favorites. Try again a little later.',
       followBtnMissing: 'Could not find the follow button',
+      liveNoFollowBtn: 'There is no follow button here. You probably already follow {name}',
       followPressEnter: 'Focus is on the follow button. Press Enter to follow {name}.',
       gridNextPressEnter: 'Focus is on the next result. Press Enter to open it.',
       followConfirmed: 'You are now following {name}',
@@ -149,6 +161,9 @@
       commentsCloseFailed: 'Could not close the comment panel',
       autoOn: 'New videos will now be announced automatically',
       autoOff: 'You turned off automatic video announcements',
+      captionsOn: 'Subtitles will now be read aloud',
+      captionsOnNone: 'Subtitles will now be read aloud, but no subtitles were found for this video',
+      captionsOff: 'You turned off subtitle reading',
       speed: 'Playback speed: {rate}',
       speedNormal: 'Normal speed',
       speedMax: 'This is the fastest, {rate}',
@@ -162,10 +177,10 @@
         'G speed up, D slow down, R normal playback speed, hold R to temporarily speed up to 2x. ' +
         '1 For You feed, 2 Following feed, 3 LIVE. ' +
         'O open the current live stream on its own page, where the chat is available. ' +
-        'On a live stream page L like, B follow and S copy link also work. ' +
+        'On a live stream page L like, B follow and S copy link also work. There you can press L repeatedly, each press is one like. ' +
         'On the LIVE list, I reads the visible stream\'s name and viewer count. ' +
         'C open or close comments. I detailed info about the current video. ' +
-        'A toggle automatic announcements. H this help. ' +
+        'A toggle automatic announcements. T toggle automatic subtitle reading. H this help. ' +
         'In browse mode use the same keys with Alt plus Shift.',
       authorPrefix: 'Author: ',
       liveCardPrefix: 'Live stream. ',
@@ -202,8 +217,9 @@
   // ---------------------------------------------------------------------
   // Beállítások (chrome.storage.local-ban tárolva, munkamenetek közt megmarad)
   // ---------------------------------------------------------------------
-  const DEFAULTS = { volume: 0.8, muted: false, autoAnnounce: true, rate: 1 };
+  const DEFAULTS = { volume: 0.8, muted: false, autoAnnounce: true, readCaptions: false, rate: 1 };
   let settings = { ...DEFAULTS };
+  let settingsLoaded = false;
 
   async function loadSettings() {
     try {
@@ -212,6 +228,7 @@
     } catch (e) {
       /* storage nélkül is működünk, csak nem marad meg a beállítás */
     }
+    settingsLoaded = true;
   }
 
   function saveSettings() {
@@ -225,6 +242,8 @@
   // ---------------------------------------------------------------------
   let politeRegion = null;
   let assertiveRegion = null;
+  // Külön régió, hogy a sűrűn váltakozó feliratok ne írják felül a bejelentéseket
+  let captionRegion = null;
 
   function makeRegion(level) {
     const div = document.createElement('div');
@@ -241,6 +260,7 @@
   function ensureRegions() {
     if (!politeRegion || !politeRegion.isConnected) politeRegion = makeRegion('polite');
     if (!assertiveRegion || !assertiveRegion.isConnected) assertiveRegion = makeRegion('assertive');
+    if (!captionRegion || !captionRegion.isConnected) captionRegion = makeRegion('polite');
   }
 
   function announce(message, assertive = false) {
@@ -286,16 +306,36 @@
     desc: '[data-e2e="video-desc"], [data-e2e="browse-video-desc"], [data-e2e="new-desc-span"]',
     music: '[data-e2e="video-music"], [data-e2e="browse-music"]',
     likeBtn: '[data-e2e="like-icon"], [data-e2e="browse-like-icon"], [data-e2e="room-chat-like-btn"]',
-    likeCount: '[data-e2e="like-count"], [data-e2e="browse-like-count"]',
+    liveLikeBtn: '[data-e2e="room-chat-like-btn"]',
+    likeCount: '[data-e2e="like-count"], [data-e2e="browse-like-count"], [data-e2e="live-like-count"]',
+    roomFollowBtn: '[data-e2e="room-header-follow-btn"]',
+    roomLikeCount: '[data-e2e="room-header-like-count"]',
+    liveFrame: '[data-e2e="anchoring-live-frame"]',
     commentBtn: '[data-e2e="comment-icon"], [data-e2e="browse-comment-icon"]',
     commentCount: '[data-e2e="comment-count"], [data-e2e="browse-comment-count"]',
     shareBtn: '[data-e2e="share-icon"], [data-e2e="browse-share-icon"]',
     favBtn: '[data-e2e="favorite-icon"], [data-e2e="undefined-icon"]',
-    followBtn: '[data-e2e="follow-button"], [data-e2e="feed-follow"], [data-e2e="browse-follow"], [data-e2e="room-header-follow-btn"]',
+    followBtn: '[data-e2e="follow-button"], [data-e2e="feed-follow"], [data-e2e="browse-follow"], [data-e2e="room-header-follow-btn"], [data-e2e="cinema-video-info-follow"]',
+    infoPanel: '[data-e2e="anchoring-chrome-host"]',
+    captionText: '[data-testid="video-closed-caption"]',
+    captionBtn: '[data-e2e="cinema-playback-control-captions"]',
     commentPanel: '[data-e2e="comment-list"], [class*="DivCommentListContainer"], [class*="DivCommentContainer"]',
     commentInput: '[data-e2e="comment-input"], [class*="DivCommentInputContainer"], [class*="CommentInput"]',
     closeBtn: '[data-e2e="comment-close"], [data-e2e="browse-close"], [class*="CloseIcon"], button[aria-label*="close" i], button[aria-label*="bezár" i]',
   };
+
+  // Az új hírfolyam-elrendezésben az article csak a lejátszót tartalmazza: a
+  // szerző, a leírás és a gombok egyetlen közös panelben vannak a lista mellett,
+  // aminek a tartalmát a TikTok mindig az éppen játszott videóéra cseréli.
+  // Ha van ilyen panel, abból olvasunk, különben a videó saját konténeréből.
+  function getInfoPanel(container) {
+    const column = container && container.closest && container.closest('[data-e2e="anchoring-player-column"]');
+    return column ? column.querySelector(SEL.infoPanel) : null;
+  }
+
+  function infoScope(container) {
+    return getInfoPanel(container) || container || document;
+  }
 
   function textOf(scope, selector) {
     const el = scope && scope.querySelector(selector);
@@ -322,6 +362,9 @@
     if (direct) return direct;
     const link = (scope || document).querySelector('a[href^="/@"], a[href*="tiktok.com/@"]');
     if (link) {
+      // Élő adás linkjén csak a "LIVE" jelvény a szöveg, a név a címből jön
+      const live = liveRoomHref(link).match(/@([^/]+)/);
+      if (live) return '@' + live[1];
       const text = link.textContent.trim();
       if (text) return text;
       const m = (link.getAttribute('href') || '').match(/@([^/?#]+)/);
@@ -330,14 +373,32 @@
     return '';
   }
 
+  // A hírfolyamba ágyazott élő előnézet kerete (nem az adás saját oldala)
+  function getLiveFrame(container) {
+    return container && container.querySelector(SEL.liveFrame);
+  }
+
+  // Az előnézeten a megjelenített név vagy cím a keret utolsó szövege. Ha nincs
+  // ilyen, az utolsó jelvény (pl. Követed) hangzik el, ami szintén igaz adat.
+  function liveFrameTitle(frame) {
+    const leaves = [...frame.querySelectorAll('span, div')]
+      .filter((el) => !el.children.length && el.textContent.trim() && !el.closest('[data-e2e="click-tips-test-id"]'));
+    return leaves.length ? leaves[leaves.length - 1].textContent.trim() : '';
+  }
+
   function getInfo(container) {
-    const scope = container || document;
+    const scope = infoScope(container);
+    const frame = getLiveFrame(container);
+    // Nulla kommentnél és élő adásnál szám helyett csak a gomb felirata van ott
+    const comments = textOf(scope, SEL.commentCount);
     return {
-      author: getAuthor(scope),
-      desc: textOf(scope, SEL.desc) || docFallback(SEL.desc),
+      live: !!frame || isLiveRoom(),
+      author: getAuthor(frame || scope),
+      desc: frame ? liveFrameTitle(frame) : textOf(scope, SEL.desc) || docFallback(SEL.desc),
       music: textOf(scope, SEL.music),
-      likes: textOf(scope, SEL.likeCount),
-      comments: textOf(scope, SEL.commentCount),
+      // Az adás saját oldalán a fejlécben, a lejátszón kívül van a szám
+      likes: isLiveRoom() ? textOf(document, SEL.roomLikeCount) : textOf(scope, SEL.likeCount),
+      comments: /\d/.test(comments) ? comments : '',
     };
   }
 
@@ -346,14 +407,15 @@
     const parts = [];
     if (i.author) parts.push(i.author);
     if (i.desc) parts.push(i.desc);
-    return parts.length ? parts.join('. ') : STR.newVideoNoData;
+    if (!parts.length) return STR.newVideoNoData;
+    return (i.live ? STR.liveCardPrefix : '') + parts.join('. ');
   }
 
   function detailedInfo(container) {
     const i = getInfo(container);
     const parts = [];
     parts.push(i.author ? STR.authorPrefix + i.author : STR.authorUnknown);
-    if (i.desc) parts.push(STR.descPrefix + i.desc);
+    if (i.desc) parts.push(i.live ? i.desc : STR.descPrefix + i.desc);
     if (i.music) parts.push(STR.musicPrefix + i.music);
     if (i.likes) parts.push(STR.likesPrefix + i.likes);
     if (i.comments) parts.push(STR.commentsPrefix + i.comments);
@@ -363,7 +425,7 @@
       parts.push(settings.muted ? STR.muted : fmt(STR.volume, { pct: Math.round(settings.volume * 100) }));
       if (settings.rate !== 1) parts.push(fmt(STR.speed, { rate: rateText(settings.rate) }));
     }
-    return parts.join('. ');
+    return (i.live ? STR.liveCardPrefix : '') + parts.join('. ');
   }
 
   // ---------------------------------------------------------------------
@@ -371,7 +433,8 @@
   // közvetlenül a <video> elemet állítjuk, és minden új videón kikényszerítjük.
   // ---------------------------------------------------------------------
   function applyAudio(video) {
-    if (!video) return;
+    // Betöltés előtt még az alapértékek (80%) élnek, azokat ne erőltessük rá.
+    if (!video || !settingsLoaded) return;
     try {
       if (video.muted !== settings.muted) video.muted = settings.muted;
       if (Math.abs(video.volume - settings.volume) > 0.01) video.volume = settings.volume;
@@ -379,13 +442,40 @@
     } catch (e) { /* pl. eltávolított elem */ }
   }
 
+  // A TikTok a saját hangerejét a localStorage-ban őrzi, és minden új videóra
+  // azt teszi rá. Ezt is a mi beállításunkhoz igazítjuk, hogy a kettő ne
+  // ütközzön. Ha a bejegyzés hiányzik vagy megváltozott a formátuma, nem
+  // nyúlunk hozzá – ilyenkor a videók azonnali visszaállítása dolgozik tovább.
+  const SITE_VOLUME_KEY = 'webapp-video-mute';
+
+  function syncSiteVolume() {
+    if (!settingsLoaded) return;
+    try {
+      const site = JSON.parse(localStorage.getItem(SITE_VOLUME_KEY));
+      if (!site || typeof site.volume !== 'number' || typeof site.muted !== 'boolean') return;
+      // A TikTok a nulla hangerőt némításként tárolja
+      const muted = settings.muted || settings.volume === 0;
+      if (site.volume === settings.volume && site.muted === muted) return;
+      localStorage.setItem(SITE_VOLUME_KEY, JSON.stringify({ ...site, volume: settings.volume, muted }));
+    } catch (e) { /* nem elérhető vagy nem JSON: marad a videónkénti beállítás */ }
+  }
+
   document.addEventListener('play', (e) => {
     if (e.target && e.target.tagName === 'VIDEO') applyAudio(e.target);
+  }, true);
+
+  // A TikTok az indulás UTÁN még egyszer átállítja az új videó hangerejét a
+  // saját értékére. Azonnal visszaállítjuk, hogy ne szóljon hangosan a
+  // következő időzített ellenőrzésig. Az előtöltött, álló videókat békén hagyjuk.
+  document.addEventListener('volumechange', (e) => {
+    const v = e.target;
+    if (v && v.tagName === 'VIDEO' && !v.paused) applyAudio(v);
   }, true);
 
   function toggleMute() {
     settings.muted = !settings.muted;
     applyAudio(getActiveVideo());
+    syncSiteVolume();
     saveSettings();
     announce(
       settings.muted
@@ -395,10 +485,18 @@
     );
   }
 
-  function changeVolume(delta) {
-    settings.volume = Math.min(1, Math.max(0, Math.round((settings.volume + delta) * 10) / 10));
-    if (delta > 0 && settings.muted) settings.muted = false; // hangosítás némításból = feloldás
+  // 10% fölött tízes, alatta kettes lépések, mert halkan a tízes túl durva.
+  function nextVolume(volume, direction) {
+    const pct = Math.round(volume * 100);
+    const step = (direction > 0 ? pct < 10 : pct <= 10) ? 2 : 10;
+    return Math.min(100, Math.max(0, pct + direction * step)) / 100;
+  }
+
+  function changeVolume(direction) {
+    settings.volume = nextVolume(settings.volume, direction);
+    if (direction > 0 && settings.muted) settings.muted = false; // hangosítás némításból = feloldás
     applyAudio(getActiveVideo());
+    syncSiteVolume();
     saveSettings();
     announce(
       fmt(STR.volume, { pct: Math.round(settings.volume * 100) }) + (settings.muted ? STR.volumeMutedSuffix : ''),
@@ -546,42 +644,99 @@
     return el ? (el.closest('button') || el) : null;
   }
 
-  function likeCurrent() {
-    const container = getContainer(getActiveVideo()) || document;
-    const btn = clickable(container.querySelector(SEL.likeBtn) || document.querySelector(SEL.likeBtn));
+  // Élő adásban a kedvelés nem kapcsoló: mint a telefonon a képernyő
+  // koppintgatása, minden megnyomás egy újabb kedvelés. Hogy ne szóljon közbe
+  // mindegyiknél, csak a sorozat végén mondjuk be, hány megnyomás volt.
+  let liveLikeCount = 0;
+  let liveLikeTimer = null;
+
+  function likeLive() {
+    const btn = document.querySelector(SEL.liveLikeBtn);
     if (!btn) { announce(STR.likeBtnMissing, true); return; }
-    const wasPressed = btn.getAttribute('aria-pressed');
+    btn.click();
+    liveLikeCount += 1;
+    clearTimeout(liveLikeTimer);
+    liveLikeTimer = setTimeout(() => {
+      announce(fmt(STR.liveLikes, { count: liveLikeCount }), true);
+      liveLikeCount = 0;
+    }, 1000);
+  }
+
+  // Be van-e kapcsolva egy ikongomb (kedvelés, kedvencek)? Az új elrendezésben
+  // nincs aria-pressed, csak az ikon színe jelzi: kikapcsolva semleges
+  // (fehér/szürke), bekapcsolva színes. Ha egyik sem derül ki: null.
+  function isToggledOn(btn) {
+    const pressed = btn.getAttribute('aria-pressed');
+    if (pressed !== null) return pressed === 'true';
+    const svg = btn.querySelector('svg');
+    const rgb = svg && getComputedStyle(svg).color.match(/^rgba?\((\d+), (\d+), (\d+)/);
+    if (!rgb) return null;
+    const channels = rgb.slice(1).map(Number);
+    return Math.max(...channels) - Math.min(...channels) > 60;
+  }
+
+  function currentIconButton(selector) {
+    const container = getContainer(getActiveVideo());
+    return clickable(infoScope(container).querySelector(selector) || document.querySelector(selector));
+  }
+
+  function likeCurrent() {
+    if (isLiveRoom()) { likeLive(); return; }
+    const btn = currentIconButton(SEL.likeBtn);
+    if (!btn) { announce(STR.likeBtnMissing, true); return; }
+    const before = isToggledOn(btn);
     btn.click();
     setTimeout(() => {
-      const nowPressed = btn.getAttribute('aria-pressed');
-      if (nowPressed !== null && nowPressed !== wasPressed) {
-        announce(nowPressed === 'true' ? STR.liked : STR.unliked, true);
+      const now = isToggledOn(btn);
+      if (now !== null && now !== before) {
+        announce(now ? STR.liked : STR.unliked, true);
       } else {
         announce(STR.likeToggled, true);
       }
     }, 400);
   }
 
+  let favoriteTimers = [];
+
   function favoriteCurrent() {
-    const container = getContainer(getActiveVideo()) || document;
-    const btn = clickable(container.querySelector(SEL.favBtn) || document.querySelector(SEL.favBtn));
+    const btn = currentIconButton(SEL.favBtn);
     if (!btn) { announce(STR.favBtnMissing, true); return; }
-    const wasPressed = btn.getAttribute('aria-pressed');
+    favoriteTimers.forEach(clearTimeout);
+    const video = getActiveVideo();
+    const before = isToggledOn(btn);
     btn.click();
-    setTimeout(() => {
-      const nowPressed = btn.getAttribute('aria-pressed');
-      if (nowPressed !== null && nowPressed !== wasPressed) {
-        announce(nowPressed === 'true' ? STR.favAdded : STR.favRemoved, true);
-      } else {
-        announce(STR.favToggled, true);
-      }
-    }, 400);
+    const failed = before ? STR.favRemoveFailed : STR.favAddFailed;
+    let changed = false;
+    favoriteTimers = [
+      setTimeout(() => {
+        const now = isToggledOn(btn);
+        if (now === null) { announce(STR.favToggled, true); return; }
+        changed = now !== before;
+        if (changed) announce(now ? STR.favAdded : STR.favRemoved, true);
+        else announce(failed, true);
+      }, 400),
+      // Gyors egymásutánban a TikTok szervere elutasítja a kérést, és az oldal
+      // szó nélkül visszaállítja az ikont. Ezt később ellenőrizzük és bemondjuk.
+      setTimeout(() => {
+        if (getActiveVideo() !== video) return; // a közös panel már másik videóé
+        const later = currentIconButton(SEL.favBtn);
+        if (changed && later && isToggledOn(later) === before) {
+          announce(failed, true);
+        }
+      }, 2500),
+    ];
   }
 
   // A szerző bekövetése/kikövetése. A dokumentum-szintű keresésnél nem az első
   // találat kell, hanem ami a
   // képernyőn van – az első gomb lehet egy korábbi, felgörgetett videóé is.
   function findFollowBtn(container) {
+    // Az adás saját oldalán csak egy szerző van, a fejlécben. Ha a lapot az
+    // ajánlott adásokig görgették, a gomb a képernyőn kívül van, de ez az.
+    if (isLiveRoom()) {
+      const btn = clickable(document.querySelector(SEL.roomFollowBtn));
+      return btn && isVisible(btn) ? btn : null;
+    }
     if (container && container !== document) {
       const own = clickable(container.querySelector(SEL.followBtn));
       if (own && isVisible(own)) return own;
@@ -600,8 +755,12 @@
   function followCurrent() {
     const container = getContainer(getActiveVideo()) || document;
     const btn = findFollowBtn(container);
-    if (!btn) { announce(STR.followBtnMissing, true); return; }
-    const name = getAuthor(container) || STR.nameFallback;
+    const author = getAuthor(infoScope(container));
+    if (!btn) {
+      announce(isLiveRoom() && author ? fmt(STR.liveNoFollowBtn, { name: author }) : STR.followBtnMissing, true);
+      return;
+    }
+    const name = author || STR.nameFallback;
 
     // A kattintás utáni ellenőrzéshez ugyanazt a gombot keressük vissza; ha a
     // TikTok időközben újraépítette, csak a saját konténeren belül keresünk,
@@ -609,7 +768,7 @@
     function requery() {
       if (btn.isConnected && isVisible(btn)) return btn;
       if (container !== document) {
-        const el = clickable(container.querySelector(SEL.followBtn));
+        const el = clickable(infoScope(container).querySelector(SEL.followBtn));
         if (el && isVisible(el)) return el;
       }
       return null;
@@ -628,6 +787,12 @@
     let waited = 0;
     const timer = setInterval(() => {
       waited += 500;
+      // A közös panel közben egy másik videóra válthatott: annak a gombja
+      // semmit sem mond arról, hogy ezt a szerzőt bekövették-e.
+      if (getInfoPanel(container) && getAuthor(infoScope(container)) !== author) {
+        clearInterval(timer);
+        return;
+      }
       const now = requery();
       // Valódi bekövetés után a hírfolyam gombja eltűnik – ez a biztos jel.
       if (!now) {
@@ -651,6 +816,9 @@
     if (isLiveRoom()) {
       return location.origin + location.pathname.replace(/\/$/, '');
     }
+    // Élő előnézetnél az adás oldala a link, videócíme nincs
+    const frame = getLiveFrame(container);
+    if (frame) return liveLinkIn(frame);
     const scope = container || document;
     // A hírfolyam-elemben lévő közvetlen videólink
     const direct = scope.querySelector('a[href*="/video/"], a[href*="/photo/"]');
@@ -662,7 +830,7 @@
     const wrapper = scope.querySelector('[id*="xgwrapper"]');
     const idMatch = wrapper && wrapper.id.match(/(\d{8,})/);
     if (idMatch) {
-      const author = getAuthor(scope).replace(/^@/, '');
+      const author = getAuthor(infoScope(container)).replace(/^@/, '');
       if (author) return location.origin + '/@' + author + '/video/' + idMatch[1];
     }
     return '';
@@ -744,7 +912,7 @@
     while (node && node.parentElement) {
       for (const sib of node.parentElement.children) {
         if (sib === node) continue;
-        if (sib === politeRegion || sib === assertiveRegion) continue;
+        if (sib === politeRegion || sib === assertiveRegion || sib === captionRegion) continue;
         const tag = sib.tagName;
         if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'LINK') continue;
         if (sib.getAttribute('aria-hidden') === 'true') continue;
@@ -824,6 +992,69 @@
     saveSettings();
     announce(settings.autoAnnounce ? STR.autoOn : STR.autoOff, true);
   }
+
+  // ---------------------------------------------------------------------
+  // Feliratok felolvasása (T). A TikTok a videó feliratát szövegként teszi ki a
+  // lejátszó fölé, de csak akkor, ha a feliratozás be van kapcsolva – ezért azt
+  // is bekapcsoljuk, videónként legfeljebb egyszer, hogy a felhasználó kézi
+  // kikapcsolását ne írjuk felül.
+  // ---------------------------------------------------------------------
+  let captionsEnabledByUs = false;
+  let captionsCheckedFor = null;
+  let lastCaption = '';
+
+  function captionButton() {
+    const btn = document.querySelector(SEL.captionBtn);
+    return btn && btn.getAttribute('data-caption-availability') === 'available' ? btn : null;
+  }
+
+  function enableSiteCaptions(container) {
+    if (!container || container === captionsCheckedFor) return;
+    const btn = captionButton();
+    if (!btn) return;
+    captionsCheckedFor = container;
+    if (btn.getAttribute('aria-pressed') === 'false') {
+      btn.click();
+      captionsEnabledByUs = true;
+    }
+  }
+
+  function currentCaption() {
+    const el = document.querySelector(SEL.captionText);
+    if (!el) return '';
+    // A sorok külön elemekben vannak, szóköz nélkül összeragadnának a szavak
+    const lines = el.children.length ? [...el.children].map((c) => c.textContent) : [el.textContent];
+    return lines.join(' ').replace(/\s+/g, ' ').trim();
+  }
+
+  function toggleCaptions() {
+    settings.readCaptions = !settings.readCaptions;
+    saveSettings();
+    if (settings.readCaptions) {
+      const available = captionButton() || currentCaption();
+      captionsCheckedFor = null;
+      enableSiteCaptions(getContainer(getActiveVideo()));
+      announce(available ? STR.captionsOn : STR.captionsOnNone, true);
+    } else {
+      const btn = captionButton();
+      if (captionsEnabledByUs && btn && btn.getAttribute('aria-pressed') === 'true') btn.click();
+      captionsEnabledByUs = false;
+      lastCaption = '';
+      if (captionRegion) captionRegion.textContent = '';
+      announce(STR.captionsOff, true);
+    }
+  }
+
+  // A feliratok másodpercenként is válthatnak, ezért sűrűbben nézzük, mint a
+  // videóváltást. Nyitott kommentpanelnél hallgatunk, hogy ne zavarjuk az olvasást.
+  setInterval(() => {
+    if (!settings.readCaptions || commentTrap) return;
+    const text = currentCaption();
+    if (text === lastCaption) return;
+    lastCaption = text;
+    ensureRegions();
+    captionRegion.textContent = text;
+  }, 150);
 
   function help() {
     announce(STR.help);
@@ -1033,8 +1264,8 @@
 
   const COMMANDS = {
     'm': toggleMute,
-    ',': () => changeVolume(-0.1),
-    '.': () => changeVolume(+0.1),
+    ',': () => changeVolume(-1),
+    '.': () => changeVolume(+1),
     'k': playPause,
     'n': () => nextVideo(1),
     'p': () => nextVideo(-1),
@@ -1048,6 +1279,7 @@
     'c': toggleComments,
     'i': () => announce(liveCardInfo() || detailedInfo(getContainer(getActiveVideo()))),
     'a': toggleAutoAnnounce,
+    't': toggleCaptions,
     'h': help,
     '1': () => gotoFeed(FEEDS[0]),
     '2': () => gotoFeed(FEEDS[1]),
@@ -1077,6 +1309,8 @@
 
     e.preventDefault();
     e.stopPropagation();
+    // Nyomva tartva a kedvelés ne ismétlődjön: egy megnyomás egy kedvelés
+    if (e.repeat && command === likeCurrent) return;
     command();
   }, true);
 
@@ -1126,13 +1360,27 @@
     if (v) {
       applyAudio(v);
       const container = getContainer(v);
+      if (settings.readCaptions) enableSiteCaptions(container);
       if (container && container !== lastContainer) {
         lastContainer = container;
         // Nyitott kommentpanel mellett nem jelentünk be videóváltást,
         // hogy ne szakítsuk félbe az olvasást.
-        if (settings.autoAnnounce && !commentTrap) announce(shortInfo(container));
+        if (settings.autoAnnounce && !commentTrap) {
+          if (getInfoPanel(container)) {
+            // A közös panel a videóváltás után egy pillanattal frissül: kicsit
+            // várunk, nehogy az előző videó adatait mondjuk be.
+            setTimeout(() => {
+              if (container === lastContainer && settings.autoAnnounce && !commentTrap) {
+                announce(shortInfo(container));
+              }
+            }, 500);
+          } else {
+            announce(shortInfo(container));
+          }
+        }
       }
     }
+    syncSiteVolume();
     labelPass();
   }, 800);
 
