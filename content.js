@@ -47,6 +47,8 @@
       favAdded: 'Hozzáadtad a videót a kedvenceidhez',
       favRemoved: 'Eltávolítottad a videót a kedvenceid közül',
       favToggled: 'Megnyomtad a kedvencek gombot',
+      favAddFailed: 'A TikTok nem fogadta el, a videó nincs a kedvenceid között. Próbáld újra kicsit később.',
+      favRemoveFailed: 'A TikTok nem fogadta el, a videó még a kedvenceid között van. Próbáld újra kicsit később.',
       followBtnMissing: 'Nem találom a követés gombot',
       liveNoFollowBtn: 'Itt nincs követés gomb. Valószínűleg már követed: {name}',
       followPressEnter: 'A követés gombra álltam. Nyomd meg az Entert {name} bekövetéséhez.',
@@ -132,6 +134,8 @@
       favAdded: 'You added this video to your favorites',
       favRemoved: 'You removed this video from your favorites',
       favToggled: 'You pressed the favorites button',
+      favAddFailed: 'TikTok did not accept it, the video is not in your favorites. Try again a little later.',
+      favRemoveFailed: 'TikTok did not accept it, the video is still in your favorites. Try again a little later.',
       followBtnMissing: 'Could not find the follow button',
       liveNoFollowBtn: 'There is no follow button here. You probably already follow {name}',
       followPressEnter: 'Focus is on the follow button. Press Enter to follow {name}.',
@@ -658,37 +662,69 @@
     }, 1000);
   }
 
+  // Be van-e kapcsolva egy ikongomb (kedvelés, kedvencek)? Az új elrendezésben
+  // nincs aria-pressed, csak az ikon színe jelzi: kikapcsolva semleges
+  // (fehér/szürke), bekapcsolva színes. Ha egyik sem derül ki: null.
+  function isToggledOn(btn) {
+    const pressed = btn.getAttribute('aria-pressed');
+    if (pressed !== null) return pressed === 'true';
+    const svg = btn.querySelector('svg');
+    const rgb = svg && getComputedStyle(svg).color.match(/^rgba?\((\d+), (\d+), (\d+)/);
+    if (!rgb) return null;
+    const channels = rgb.slice(1).map(Number);
+    return Math.max(...channels) - Math.min(...channels) > 60;
+  }
+
+  function currentIconButton(selector) {
+    const container = getContainer(getActiveVideo());
+    return clickable(infoScope(container).querySelector(selector) || document.querySelector(selector));
+  }
+
   function likeCurrent() {
     if (isLiveRoom()) { likeLive(); return; }
-    const container = getContainer(getActiveVideo()) || document;
-    const btn = clickable(container.querySelector(SEL.likeBtn) || document.querySelector(SEL.likeBtn));
+    const btn = currentIconButton(SEL.likeBtn);
     if (!btn) { announce(STR.likeBtnMissing, true); return; }
-    const wasPressed = btn.getAttribute('aria-pressed');
+    const before = isToggledOn(btn);
     btn.click();
     setTimeout(() => {
-      const nowPressed = btn.getAttribute('aria-pressed');
-      if (nowPressed !== null && nowPressed !== wasPressed) {
-        announce(nowPressed === 'true' ? STR.liked : STR.unliked, true);
+      const now = isToggledOn(btn);
+      if (now !== null && now !== before) {
+        announce(now ? STR.liked : STR.unliked, true);
       } else {
         announce(STR.likeToggled, true);
       }
     }, 400);
   }
 
+  let favoriteTimers = [];
+
   function favoriteCurrent() {
-    const container = getContainer(getActiveVideo()) || document;
-    const btn = clickable(container.querySelector(SEL.favBtn) || document.querySelector(SEL.favBtn));
+    const btn = currentIconButton(SEL.favBtn);
     if (!btn) { announce(STR.favBtnMissing, true); return; }
-    const wasPressed = btn.getAttribute('aria-pressed');
+    favoriteTimers.forEach(clearTimeout);
+    const video = getActiveVideo();
+    const before = isToggledOn(btn);
     btn.click();
-    setTimeout(() => {
-      const nowPressed = btn.getAttribute('aria-pressed');
-      if (nowPressed !== null && nowPressed !== wasPressed) {
-        announce(nowPressed === 'true' ? STR.favAdded : STR.favRemoved, true);
-      } else {
-        announce(STR.favToggled, true);
-      }
-    }, 400);
+    const failed = before ? STR.favRemoveFailed : STR.favAddFailed;
+    let changed = false;
+    favoriteTimers = [
+      setTimeout(() => {
+        const now = isToggledOn(btn);
+        if (now === null) { announce(STR.favToggled, true); return; }
+        changed = now !== before;
+        if (changed) announce(now ? STR.favAdded : STR.favRemoved, true);
+        else announce(failed, true);
+      }, 400),
+      // Gyors egymásutánban a TikTok szervere elutasítja a kérést, és az oldal
+      // szó nélkül visszaállítja az ikont. Ezt később ellenőrizzük és bemondjuk.
+      setTimeout(() => {
+        if (getActiveVideo() !== video) return; // a közös panel már másik videóé
+        const later = currentIconButton(SEL.favBtn);
+        if (changed && later && isToggledOn(later) === before) {
+          announce(failed, true);
+        }
+      }, 2500),
+    ];
   }
 
   // A szerző bekövetése/kikövetése. A dokumentum-szintű keresésnél nem az első
