@@ -48,6 +48,7 @@
       favRemoved: 'Eltávolítottad a videót a kedvenceid közül',
       favToggled: 'Megnyomtad a kedvencek gombot',
       followBtnMissing: 'Nem találom a követés gombot',
+      liveNoFollowBtn: 'Itt nincs követés gomb. Valószínűleg már követed: {name}',
       followPressEnter: 'A követés gombra álltam. Nyomd meg az Entert {name} bekövetéséhez.',
       gridNextPressEnter: 'A következő találatra álltam. Nyomd meg az Entert a megnyitásához.',
       followConfirmed: 'Bekövetted: {name}',
@@ -132,6 +133,7 @@
       favRemoved: 'You removed this video from your favorites',
       favToggled: 'You pressed the favorites button',
       followBtnMissing: 'Could not find the follow button',
+      liveNoFollowBtn: 'There is no follow button here. You probably already follow {name}',
       followPressEnter: 'Focus is on the follow button. Press Enter to follow {name}.',
       gridNextPressEnter: 'Focus is on the next result. Press Enter to open it.',
       followConfirmed: 'You are now following {name}',
@@ -302,6 +304,7 @@
     likeBtn: '[data-e2e="like-icon"], [data-e2e="browse-like-icon"], [data-e2e="room-chat-like-btn"]',
     liveLikeBtn: '[data-e2e="room-chat-like-btn"]',
     likeCount: '[data-e2e="like-count"], [data-e2e="browse-like-count"], [data-e2e="live-like-count"]',
+    roomFollowBtn: '[data-e2e="room-header-follow-btn"]',
     roomLikeCount: '[data-e2e="room-header-like-count"]',
     liveFrame: '[data-e2e="anchoring-live-frame"]',
     commentBtn: '[data-e2e="comment-icon"], [data-e2e="browse-comment-icon"]',
@@ -692,6 +695,12 @@
   // találat kell, hanem ami a
   // képernyőn van – az első gomb lehet egy korábbi, felgörgetett videóé is.
   function findFollowBtn(container) {
+    // Az adás saját oldalán csak egy szerző van, a fejlécben. Ha a lapot az
+    // ajánlott adásokig görgették, a gomb a képernyőn kívül van, de ez az.
+    if (isLiveRoom()) {
+      const btn = clickable(document.querySelector(SEL.roomFollowBtn));
+      return btn && isVisible(btn) ? btn : null;
+    }
     if (container && container !== document) {
       const own = clickable(container.querySelector(SEL.followBtn));
       if (own && isVisible(own)) return own;
@@ -710,8 +719,11 @@
   function followCurrent() {
     const container = getContainer(getActiveVideo()) || document;
     const btn = findFollowBtn(container);
-    if (!btn) { announce(STR.followBtnMissing, true); return; }
     const author = getAuthor(infoScope(container));
+    if (!btn) {
+      announce(isLiveRoom() && author ? fmt(STR.liveNoFollowBtn, { name: author }) : STR.followBtnMissing, true);
+      return;
+    }
     const name = author || STR.nameFallback;
 
     // A kattintás utáni ellenőrzéshez ugyanazt a gombot keressük vissza; ha a
